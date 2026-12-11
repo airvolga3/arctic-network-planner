@@ -59,6 +59,7 @@ function sanitizePoint(value) {
     ],
     code: code || null,
     town: true,
+    ...(value.foreign===true ? {foreign:true} : {}),
     role: text(value.role, 200, 'Описание пункта') || 'Пункт добавлен в рабочий сценарий.',
   };
 }
@@ -161,12 +162,12 @@ export function makeRoute({from, to, kind, carrier, when, detail}, workspace) {
   return sanitizeRoute({id, names, kind, carrier, when, detail});
 }
 
-export function makePoint({name, latitude, longitude, code}, workspace, referencePoints = {}) {
+export function makePoint({name, latitude, longitude, code, foreign}, workspace, referencePoints = {}) {
   const label = pointName(name);
   if ([...Object.keys(referencePoints), ...Object.keys(workspace.customPoints)].some(key => pointKey(key) === pointKey(label))) {
     throw new Error(`Пункт «${label}» уже существует.`);
   }
-  const point = sanitizePoint({pos: [longitude, latitude], code});
+  const point = sanitizePoint({pos: [longitude, latitude], code, foreign:foreign==='yes' || foreign===true});
   return validateWorkspace({
     ...workspace,
     customPoints: {...workspace.customPoints, [label]: point},

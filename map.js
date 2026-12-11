@@ -1,4 +1,5 @@
 import {createRouteEditor} from "./editor.js";
+import {fleet, projectGeography, projectRange} from './flight-range.js';
 
 (async () => {
     'use strict';
@@ -36,6 +37,13 @@ import {createRouteEditor} from "./editor.js";
     const normalizeWpLayer = value => Object.hasOwn(wpLayers,value) ? value : 'all';
     const wpHubInput = root.querySelector('[data-wp-hub]');
     const wpLayerInput = root.querySelector('[data-wp-layer]');
+    const wpGeographyInput = root.querySelector('[data-wp-geography]');
+    const wpAircraftInput = root.querySelector('[data-wp-aircraft]');
+    const projectGeographies = ['domestic','international'];
+    const normalizeWpGeography = value => projectGeographies.includes(value) ? value : 'all';
+    const normalizeWpAircraft = value => Object.hasOwn(fleet,value) ? value : 'all';
+    const kmDisplay = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+    const roundedKm = km => kmDisplay.format(km)+' км';
     const yKinds = ['yaLocal','yaInter','yaPlan','yaCharter'];
     const yLayers = {all:['yaLocal','yaInter'], local:['yaLocal'], regional:['yaInter'], charter:['yaCharter'], yaPlan:['yaPlan']};
     const normalizedYCity = value => yCities.includes(value) || yStops.includes(value) ? value : 'all';
@@ -60,6 +68,7 @@ import {createRouteEditor} from "./editor.js";
     const detail = root.querySelector('[data-detail]');
     const routeToggle = root.querySelector('[data-toggle-routes]');
     const fullButton = root.querySelector('[data-fullscreen]');
+    const publishedToggle = root.querySelector('[data-toggle-published]');
     const regionLegend = root.querySelector('[data-regions]');
     const zoneControls = root.querySelector('[data-zones]');
     const airportControls = root.querySelector('[data-airport-filters]');
@@ -70,6 +79,7 @@ import {createRouteEditor} from "./editor.js";
     let saved;
     try { saved=JSON.parse(localStorage.getItem(mapStateKey)); } catch {}
     const editor=createRouteEditor(root,referencePoints,project);
+    let showPublished = false;
     applyProject(editor.workspace);
     function applyProject(workspace) {
       routes=[...factualRoutes,...workspace.routes];
@@ -84,6 +94,8 @@ import {createRouteEditor} from "./editor.js";
     let yCity = normalizedYCity(saved?.yCity);
     let wpHub = normalizeWpHub(saved?.wpHub);
     let wpLayer = normalizeWpLayer(saved?.wpLayer);
+    let wpGeography = normalizeWpGeography(saved?.wpGeography);
+    let wpAircraft = normalizeWpAircraft(saved?.wpAircraft);
     let regionSelection = regionById[saved?.region] ? saved.region : '';
     let zone = normalizeZone(saved?.zone);
     let routesHidden = saved?.routesHidden === true;
@@ -130,7 +142,7 @@ import {createRouteEditor} from "./editor.js";
 
     function save() {
       try {
-        localStorage.setItem(mapStateKey,JSON.stringify({base, phase, layer, extent, zone, region:regionSelection, route:selection, point:pointSelection, routesHidden, yCity, wpHub, wpLayer}));
+        localStorage.setItem(mapStateKey,JSON.stringify({base, phase, layer, extent, zone, region:regionSelection, route:selection, point:pointSelection, routesHidden, yCity, wpHub, wpLayer, wpGeography, wpAircraft}));
       } catch {}
     }
 
@@ -161,6 +173,8 @@ import {createRouteEditor} from "./editor.js";
         charter:['charter'],observed:['observed'],karAccess:['karAccess'],karSeason:['karSeason']};
       const isYanao=extent==='yanao';
       const isProject=extent==='westProject';
+      publishedToggle.hidden=!isProject || !editor.hasDraft;
+      publishedToggle.textContent=showPublished?'Показать черновик':'Показать общую версию';
       const selectedBases = base===regionName ? murmanskBases : [base];
       const selectedZone=activeZone();
       if (!isProject && (isYanao ? !yLayers[layer] : layer==='yaPlan')) layer='all';
@@ -168,7 +182,9 @@ import {createRouteEditor} from "./editor.js";
       const showYanaoInOverview=extent==='arctic' && ['central','all'].includes(selectedZone) && base==='all';
       visible = routes.filter(route => {
         if (isProject) return wpLayers[wpLayer].includes(route.kind) &&
-          (wpHub==='all' || wpHubs[wpHub].some(name=>route.names.includes(name)));
+          (wpHub==='all' || wpHubs[wpHub].some(name=>route.names.includes(name))) &&
+          (wpGeography==='all' || projectGeography(route,points)===wpGeography) &&
+          (wpAircraft==='all' || projectRange(route,points)?.eligible.includes(wpAircraft));
         if (wpKinds.includes(route.kind)) return false;
         if (route.phase!=='seasonal' && phase!=='all' && route.phase!=='both' && route.phase!==phase) return false;
         if (isYanao) return activeLayer.includes(route.kind) && (yCity==='all' || route.names.includes(yCity));
@@ -193,12 +209,15 @@ import {createRouteEditor} from "./editor.js";
         ? 'Проект маршрутной сети · Западное плечо'
         : 'Арктическая зона России · авиасеть 2026/27';
       root.querySelector('[data-view-dates]').textContent=isProject
-        ? 'Рабочий сценарий развития · 2027'
+        ? 'Рабочий сценарий развития · 2027' + (editor.hasDraft ? showPublished ? ' · общая версия' : ' · локальный черновик' : '')
         : '25 октября 2026 — 27 марта 2027 · сверено 11 декабря 2026';
+      root.querySelector('.winter-pickers').classList.toggle('project-pickers',isProject);
       root.querySelectorAll('[data-project-control]').forEach(label=>{ label.hidden=!isProject; });
       root.querySelectorAll('[data-schedule-control]').forEach(label=>{ label.hidden=isProject; });
       wpHubInput.value=wpHub;
       wpLayerInput.value=wpLayer;
+      wpGeographyInput.value=wpGeography;
+      wpAircraftInput.value=wpAircraft;
       root.querySelector('[data-yanao-cities]').hidden=!isYanao;
       yCityInput.value=yCity;
       for (const option of layerInput.options) {
@@ -425,6 +444,21 @@ import {createRouteEditor} from "./editor.js";
         const scopeName=wpKinds.includes(route.kind)||yKinds.includes(route.kind)?typeLabels[route.kind]:route.kind==='charter'?'Чартер':route.kind==='karDates'?'Отдельные даты':'';
         node('p',[relation,scopeName,route.flight,route.carrier,route.equip,phaseLabels[route.phase]].filter(Boolean).join(' · '),detail);
         node('p', route.when + (route.time ? ' · вылет '+route.time : ''),detail,'tabular-nums');
+        if (wpKinds.includes(route.kind)) {
+          const profile=projectRange(route,points);
+          if (profile) {
+            const geography=projectGeography(route,points);
+            const market=points[route.names.at(-1)]?.market;
+            const label=geography==='international' ? 'Международное направление' : 'По России';
+            const distance=profile.legs.length===1 ? 'По прямой '+roundedKm(profile.longestKm)
+              : 'Дальность по участкам · '+profile.legs.map(leg=>leg.from+' — '+leg.to+' '+roundedKm(leg.km)).join(' · ');
+            node('p',[label,market,distance].filter(Boolean).join(' · '),detail,'tabular-nums');
+            const types=profile.eligible.map(type=>fleet[type].name).join(', ');
+            node('p',types ? 'В пределах заданной дальности '+types+'.' : 'За пределами дальности всех типов в сценарии.',
+              detail,'text-small');
+            node('p','Расстояние по прямой. Для рейса проверяются трасса, аэродромы и полезная нагрузка.',detail,'text-small text-muted');
+          }
+        }
         if (route.flight.endsWith('1084*')) node('p',route.names.slice(1).join(', '),detail);
         if (route.rows) {
           const list=node('ul','',detail,'winter-times text-small tabular-nums');
@@ -470,7 +504,7 @@ import {createRouteEditor} from "./editor.js";
       if (extent==='westProject') {
         node('h3',wpHub==='all'?'Проект грузопассажирской сети':wpHub,detail);
         if (!visible.length) {
-          node('p','В выбранном узле пока нет связей этого типа в проекте.',detail);
+          node('p','Для выбранных фильтров в проекте маршрутов нет.',detail);
           return;
         }
         const counts = wpKinds.map(kind=>{
@@ -478,10 +512,10 @@ import {createRouteEditor} from "./editor.js";
           return count ? wpLabels[kind]+' — '+count : '';
         }).filter(Boolean);
         node('p',counts.join(' · '),detail);
-        if (wpLayer==='all' || wpLayer==='development') {
-          node('p','Первый расчёт — прямой Мурманск — Нарьян-Мар и вариант со стыковкой через Талаги.',detail,'text-small');
-        }
-        links(['wpTraffic','wpFavt'],detail);
+        const intl=visible.filter(route=>projectGeography(route,points)==='international').length;
+        if (intl) node('p','Международных маршрутов и вариантов стыковки — '+intl+'.',detail,'text-small');
+        node('p','Фильтр самолёта использует расстояние по прямой на каждом участке.',detail,'text-small text-muted');
+        links(wpGeography==='international'?['growthBorderARH','growthBorderPES','growthAirspace']:['wpTraffic','wpFavt'],detail);
         return;
       }
       const yCount = kind => new Set(visible.filter(route=>route.kind===kind).map(route=>{
@@ -624,6 +658,8 @@ import {createRouteEditor} from "./editor.js";
     function changeProjectFilters() {
       wpHub=normalizeWpHub(wpHubInput.value);
       wpLayer=normalizeWpLayer(wpLayerInput.value);
+      wpGeography=normalizeWpGeography(wpGeographyInput.value);
+      wpAircraft=normalizeWpAircraft(wpAircraftInput.value);
       selection='';
       pointSelection='';
       regionSelection='';
@@ -632,6 +668,8 @@ import {createRouteEditor} from "./editor.js";
     }
     wpHubInput.addEventListener('change',changeProjectFilters);
     wpLayerInput.addEventListener('change',changeProjectFilters);
+    wpGeographyInput.addEventListener('change',changeProjectFilters);
+    wpAircraftInput.addEventListener('change',changeProjectFilters);
     root.querySelectorAll('[data-extent]').forEach(button=>button.addEventListener('click',()=>{
       if (button.dataset.extent==='westProject') {
         if (extent==='westProject') return;
@@ -729,7 +767,16 @@ import {createRouteEditor} from "./editor.js";
       editor.open(selection);
     }
     root.querySelector('[data-open-editor]').addEventListener('click',showEditor);
+    publishedToggle.addEventListener('click',()=>{
+      showPublished=!showPublished;
+      applyProject(showPublished ? editor.published : editor.workspace);
+      selection='';
+      pointSelection='';
+      syncFilters(true);
+      save();
+    });
     editor.onApplied=(workspace,nextRouteId)=>{
+      showPublished=false;
       applyProject(workspace);
       extent='westProject';
       regionSelection='';
@@ -738,6 +785,8 @@ import {createRouteEditor} from "./editor.js";
         const added=workspace.routes.find(route=>route.id===nextRouteId);
         if (added) {
           wpLayer='all';
+          if (wpGeography!=='all' && projectGeography(added,points)!==wpGeography) wpGeography='all';
+          if (wpAircraft!=='all' && !projectRange(added,points)?.eligible.includes(wpAircraft)) wpAircraft='all';
           if (wpHub!=='all' && !wpHubs[wpHub].some(name=>added.names.includes(name))) wpHub='all';
         }
       }

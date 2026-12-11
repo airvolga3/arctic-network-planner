@@ -34,6 +34,8 @@ export function createRouteEditor(root, referencePoints, publishedVersion) {
 
   const editor = {
     get workspace() { return draft; },
+    get published() { return official; },
+    get hasDraft() { return !sameAsPublished(); },
     onApplied: null,
     open(routeId) {
       lastFocus = document.activeElement;

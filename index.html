@@ -21,6 +21,7 @@
       <button type="button" class="btn" data-extent="arctic" aria-pressed="false">Вся АЗРФ</button>
       <button type="button" class="btn" data-extent="yanao" aria-pressed="false">ЯНАО</button>
       <button type="button" class="btn" data-open-editor aria-haspopup="dialog">Редактор маршрутов</button>
+      <button type="button" class="btn" data-toggle-published hidden>Показать общую версию</button>
       <button type="button" class="btn" data-toggle-routes aria-controls="winter-route-map">Скрыть рейсы</button>
       <button type="button" class="btn" data-fullscreen aria-pressed="false">На весь экран</button>
     </div>
@@ -50,6 +51,12 @@
         <option value="Петрозаводск">Петрозаводск</option>
         <option value="Нарьян-Мар">Нарьян-Мар</option>
       </select></label>
+      <label data-project-control><span class="text-small">География</span>
+      <select class="form-select" data-wp-geography>
+        <option value="all">Россия и зарубежье</option>
+        <option value="domestic">По России</option>
+        <option value="international">Международные</option>
+      </select></label>
       <label data-project-control><span class="text-small">Что показать</span>
       <select class="form-select" data-wp-layer>
         <option value="all">Весь проект</option>
@@ -58,6 +65,13 @@
         <option value="partners">Партнёрские</option>
         <option value="contracts">Контрактные</option>
         <option value="ground">Трансфер</option>
+      </select></label>
+      <label data-project-control><span class="text-small">Самолёт по дальности</span>
+      <select class="form-select" data-wp-aircraft>
+        <option value="all">Любой самолёт</option>
+        <option value="il114">Ил‑114 · до 1 500 км</option>
+        <option value="crj">CRJ · до 2 000 км</option>
+        <option value="ssj100">SSJ100 · до 3 000 км</option>
       </select></label>
       <label data-yanao-cities hidden><span class="text-small">Город или пункт ЯНАО</span>
       <select class="form-select" data-yanao-city></select></label>
@@ -155,6 +169,7 @@
         <div class="editor-fields">
           <label>Название<input class="form-control" name="name" required maxlength="100"></label>
           <label>Код аэропорта<input class="form-control" name="code" maxlength="8" placeholder="Если есть"></label>
+          <label>Территория<select class="form-select" name="foreign"><option value="">Россия</option><option value="yes">За рубежом</option></select></label>
           <label>Широта<input class="form-control" name="latitude" inputmode="decimal" required placeholder="64.6003"></label>
           <label>Долгота<input class="form-control" name="longitude" inputmode="decimal" required placeholder="40.7167"></label>
         </div>
