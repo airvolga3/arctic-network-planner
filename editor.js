@@ -1,5 +1,8 @@
-import {makePoint, makeRoute, validateWorkspace} from './editor-model.js';
-import {isDomesticRoute} from './flight-range.js';
+const revision = new URL(import.meta.url).search;
+const [{makePoint, makeRoute, validateWorkspace}, {isDomesticRoute}] = await Promise.all([
+  import('./editor-model.js' + revision),
+  import('./flight-range.js' + revision),
+]);
 
 const storageKey = 'arctic-network-planner-draft-v1';
 const exportName = 'project-routes.json';

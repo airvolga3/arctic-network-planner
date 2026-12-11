@@ -1,15 +1,26 @@
-import {createRouteEditor} from "./editor.js";
-import {fleet, isDomesticRoute, projectRange} from './flight-range.js';
-
 (async () => {
     'use strict';
     const root = document.getElementById('winter-network');
+    const revision = new URL(import.meta.url).search || '?v=20261211-3';
+    if (!root.querySelector('[data-wp-destination]')) {
+      const currentPage = new URL(window.location.href);
+      const currentRevision = new URLSearchParams(revision).get('v');
+      if (currentPage.searchParams.get('v') === currentRevision) {
+        throw new Error('В браузере осталась предыдущая версия страницы.');
+      }
+      currentPage.searchParams.set('v', currentRevision);
+      window.location.replace(currentPage.href);
+      return;
+    }
+    const asset = path => path + revision;
     async function readAsset(path) {
-      const response=await fetch(path,{cache:'no-cache'});
+      const response=await fetch(asset(path),{cache:'no-cache'});
       if (!response.ok) throw new Error('Не удалось загрузить '+path);
       return response.json();
     }
-    const [data, project, geography] = await Promise.all([
+    const [{createRouteEditor}, {fleet, isDomesticRoute, projectRange}, data, project, geography] = await Promise.all([
+      import(asset('./editor.js')),
+      import(asset('./flight-range.js')),
       readAsset('./data/network.json'),
       readAsset('./data/project-routes.json'),
       readAsset('./data/geography.json')
@@ -833,6 +844,8 @@ import {fleet, isDomesticRoute, projectRange} from './flight-range.js';
     }).observe(chart);
   })().catch(error=>{
     const area=document.querySelector('#winter-network [data-detail]');
-    area.textContent='Не удалось загрузить карту. Если файл открыт с диска, запустите локальный сервер по инструкции в README.';
+    area.textContent=window.location.protocol==='file:'
+      ? 'Для просмотра с диска запустите локальный сервер по инструкции в README.'
+      : 'Не удалось загрузить карту. Обновите страницу, чтобы повторить загрузку.';
     console.error(error);
   });
