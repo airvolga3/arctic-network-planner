@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru" data-arctic-window>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Маршрутная карта грузопассажирской авиасети российской Арктики. Западное плечо, ЯНАО и редактор проектных маршрутов.">
+<title>Арктическая авиасеть · Западное плечо</title>
+<link rel="stylesheet" href="./map.css">
+<link rel="stylesheet" href="./editor.css">
+<script src="./vendor/d3.min.js" defer></script>
+<script type="module" src="./map.js"></script>
+</head>
+<body>
+<div id="winter-network">
+  <h2 data-view-title>Проект маршрутной сети · Западное плечо</h2>
+  <div class="text-small text-muted winter-dates" data-view-dates>Рабочий сценарий развития · 2027</div>
+  <div class="winter-controls">
+    <div class="viz-row" role="group" aria-label="Обзор карты">
+      <button type="button" class="btn" data-extent="westProject" aria-pressed="true">Проект Западного плеча</button>
+      <button type="button" class="btn" data-extent="network" aria-pressed="false">Северо-Запад и связи</button>
+      <button type="button" class="btn" data-extent="arctic" aria-pressed="false">Вся АЗРФ</button>
+      <button type="button" class="btn" data-extent="yanao" aria-pressed="false">ЯНАО</button>
+      <button type="button" class="btn" data-open-editor aria-haspopup="dialog">Редактор маршрутов</button>
+      <button type="button" class="btn" data-toggle-routes aria-controls="winter-route-map">Скрыть рейсы</button>
+      <button type="button" class="btn" data-fullscreen aria-pressed="false">На весь экран</button>
+    </div>
+    <div class="viz-row winter-zones" data-zones role="group" aria-label="Зона Арктики" hidden>
+      <button type="button" class="btn" data-zone="all" aria-pressed="true">Все зоны</button>
+      <button type="button" class="btn" data-zone="west" aria-pressed="false">Западная</button>
+      <button type="button" class="btn" data-zone="central" aria-pressed="false">Центральная</button>
+      <button type="button" class="btn" data-zone="east" aria-pressed="false">Восточная</button>
+    </div>
+    <div class="viz-row" data-airport-filters role="group" aria-label="Аэропорт или регион">
+      <button type="button" class="btn" data-base="all" aria-pressed="true">Все</button>
+      <button type="button" class="btn" data-base="Талаги" aria-pressed="false">Талаги</button>
+      <button type="button" class="btn" data-base="Васьково" aria-pressed="false">Васьково</button>
+      <button type="button" class="btn" data-base="Нарьян-Мар" aria-pressed="false">Нарьян-Мар</button>
+      <button type="button" class="btn" data-base="Мурманск" aria-pressed="false">Мурманск</button>
+      <button type="button" class="btn" data-base="Карелия" aria-pressed="false">Карелия</button>
+      <button type="button" class="btn" data-base="Усинск" aria-pressed="false">Усинск</button>
+      <button type="button" class="btn" data-base="Хибины" aria-pressed="false">Хибины</button>
+      <button type="button" class="btn" data-base="Мурманская область" aria-pressed="false">Мурманская область</button>
+    </div>
+    <div class="winter-pickers">
+      <label data-project-control><span class="text-small">Узел проекта</span>
+      <select class="form-select" data-wp-hub>
+        <option value="all">Все четыре узла</option>
+        <option value="Архангельск">Архангельск · Талаги и Васьково</option>
+        <option value="Мурманск">Мурманск</option>
+        <option value="Петрозаводск">Петрозаводск</option>
+        <option value="Нарьян-Мар">Нарьян-Мар</option>
+      </select></label>
+      <label data-project-control><span class="text-small">Что показать</span>
+      <select class="form-select" data-wp-layer>
+        <option value="all">Весь проект</option>
+        <option value="base">Действующие</option>
+        <option value="development">Развитие</option>
+        <option value="partners">Партнёрские</option>
+        <option value="contracts">Контрактные</option>
+        <option value="ground">Трансфер</option>
+      </select></label>
+      <label data-yanao-cities hidden><span class="text-small">Город или пункт ЯНАО</span>
+      <select class="form-select" data-yanao-city></select></label>
+      <label data-schedule-control hidden><span class="text-small">Период</span>
+      <select class="form-select" data-period>
+        <option value="all">Весь сезон</option>
+        <option value="26">Октябрь–декабрь</option>
+        <option value="27">Январь–март</option>
+      </select></label>
+      <label data-schedule-control hidden><span class="text-small">Слой карты</span>
+      <select class="form-select" data-layer>
+        <option value="all">Вся сеть</option>
+        <option value="connect">Связь с сетью России</option>
+        <option value="inside">Связи внутри АЗРФ</option>
+        <option value="regional">Межрегиональные</option>
+        <option value="local">Местные</option>
+        <option value="karAccess">Подвоз по Карелии</option>
+        <option value="karSeason">Карелия · навигация и планы</option>
+        <option value="charter">Чартеры</option>
+        <option value="observed">История рейсов</option>
+        <option value="yaPlan" hidden>Планы и лето 2027</option>
+      </select></label>
+      <label><span class="text-small">Маршрут или рейс</span>
+      <select class="form-select" data-route></select></label>
+    </div>
+  </div>
+  <div class="winter-chart">
+    <svg id="winter-route-map" data-map role="img" aria-label="Географическая карта маршрутов. Доступный список маршрутов находится над картой."></svg>
+    <div class="winter-zoom" role="group" aria-label="Масштаб карты">
+      <button type="button" class="btn" data-zoom="in" aria-label="Увеличить масштаб">+</button>
+      <button type="button" class="btn" data-zoom="out" aria-label="Уменьшить масштаб">−</button>
+      <button type="button" class="btn" data-zoom="fit" aria-label="Показать всю выбранную сеть">Вся сеть</button>
+    </div>
+  </div>
+  <div class="winter-legend text-small" aria-label="Легенда">
+    <span data-project-key="wpBase" hidden><i class="wpBase"></i>Действующие</span>
+    <span data-project-key="wpDev" hidden><i class="wpDev"></i>Развитие</span>
+    <span data-project-key="wpPartner" hidden><i class="wpPartner"></i>Партнёрские</span>
+    <span data-project-key="wpContract" hidden><i class="wpContract"></i>Контрактные</span>
+    <span data-project-key="wpGround" hidden><i class="wpGround"></i>Наземная стыковка</span>
+    <span data-air-key><i class="regional"></i>Связи внутри АЗРФ</span>
+    <span data-air-key><i class="connect"></i>Связь с сетью России</span>
+    <span data-air-key><i class="vaskovo"></i>Местные из Васьково</span>
+    <span data-air-key><i class="local"></i>Местная сеть НАО</span>
+    <span data-air-key><i class="kola"></i>Местная сеть Мурманской области</span>
+    <span data-kar-air-key hidden><i class="karAir"></i>Рейсы Петрозаводска</span>
+    <span data-kar-access-key hidden><i class="karAccess"></i>Наземные связи</span>
+    <span data-kar-season-key hidden><i class="karSeason"></i>Сезон и планы</span>
+    <span data-yanao-key="yaLocal" hidden><i class="yaLocal"></i>Внутри ЯНАО</span>
+    <span data-yanao-key="yaInter" hidden><i class="yaInter"></i>За пределы ЯНАО</span>
+    <span data-yanao-key="yaPlan" hidden><i class="yaPlan"></i>Планы и лето 2027</span>
+    <span data-yanao-key="yaCharter" hidden><i class="yaCharter"></i>Вахтовые и датированные</span>
+    <span data-dated-key><i class="dashed"></i>Отдельные даты, условные или исторические</span>
+  </div>
+  <details class="winter-coverage" data-region-details open>
+    <summary>Территории АЗРФ</summary>
+    <div class="winter-regions text-small" data-regions></div>
+  </details>
+  <div class="winter-detail" data-detail aria-live="polite"></div>
+  <details class="winter-coverage" data-coverage>
+    <summary>Покрытие расписания и источники</summary>
+    <div data-coverage-content></div>
+  </details>
+  <dialog class="route-editor" data-route-editor aria-labelledby="editor-heading">
+    <div class="editor-bar">
+      <div class="editor-heading">
+        <h2 id="editor-heading">Редактор маршрутов</h2>
+        <button class="btn" type="button" data-editor-close>Готово</button>
+      </div>
+      <p class="text-small text-muted" data-editor-status role="status"></p>
+    </div>
+
+    <form data-editor-route-form>
+      <h3>Добавить маршрут</h3>
+      <div class="editor-fields">
+        <label><span id="route-from-label">Откуда</span><select class="form-select" name="from" aria-labelledby="route-from-label" required></select></label>
+        <label><span id="route-to-label">Куда</span><select class="form-select" name="to" aria-labelledby="route-to-label" required></select></label>
+        <label>Тип связи<select class="form-select" name="kind">
+          <option value="wpDev">Развитие сети</option>
+          <option value="wpBase">Действующий</option>
+          <option value="wpPartner">Партнёрский</option>
+          <option value="wpContract">Контрактный или чартер</option>
+          <option value="wpGround">Наземная стыковка</option>
+        </select></label>
+        <label>Перевозчик<input class="form-control" name="carrier" maxlength="160" placeholder="Если известен"></label>
+        <label class="editor-wide">Даты или статус<input class="form-control" name="when" maxlength="400" placeholder="Например, летний сценарий"></label>
+        <label class="editor-wide">Примечание<textarea class="form-control" name="detail" maxlength="1800" rows="2"></textarea></label>
+      </div>
+      <button class="btn btn-primary" type="submit">Добавить маршрут</button>
+    </form>
+
+    <details class="editor-details">
+      <summary>Добавить город или аэропорт</summary>
+      <form data-editor-point-form>
+        <div class="editor-fields">
+          <label>Название<input class="form-control" name="name" required maxlength="100"></label>
+          <label>Код аэропорта<input class="form-control" name="code" maxlength="8" placeholder="Если есть"></label>
+          <label>Широта<input class="form-control" name="latitude" inputmode="decimal" required placeholder="64.6003"></label>
+          <label>Долгота<input class="form-control" name="longitude" inputmode="decimal" required placeholder="40.7167"></label>
+        </div>
+        <button class="btn" type="submit">Добавить точку</button>
+      </form>
+    </details>
+
+    <section class="editor-details">
+      <h3>Удалить маршрут проекта</h3>
+      <label>Маршрут<select class="form-select" data-editor-delete-list></select></label>
+      <div class="viz-row">
+        <button class="btn" type="button" data-editor-delete>Удалить</button>
+        <button class="btn" type="button" data-editor-undo hidden>Отменить удаление</button>
+      </div>
+    </section>
+
+    <section class="editor-details">
+      <h3>Версии проекта</h3>
+      <p class="text-small text-muted">Черновик сохраняется в этом браузере. Чтобы предложить его коллегам, скачайте JSON и отправьте его через GitHub.</p>
+      <div class="viz-row">
+        <button class="btn" type="button" data-editor-export>Скачать JSON</button>
+        <label class="btn editor-import">Открыть JSON<input type="file" accept=".json,application/json" data-editor-import></label>
+        <a class="btn" href="https://github.com/airvolga3/arctic-network-planner/upload/main/data" target="_blank" rel="noopener">Предложить в GitHub</a>
+        <button class="btn" type="button" data-editor-reset>Сбросить черновик</button>
+      </div>
+      <div class="editor-confirm" data-editor-confirm hidden>
+        <p data-editor-confirm-text></p>
+        <div class="viz-row">
+          <button type="button" class="btn btn-primary" data-editor-apply>Применить</button>
+          <button type="button" class="btn" data-editor-cancel>Отмена</button>
+        </div>
+      </div>
+    </section>
+  </dialog>
+
+</div>
+</body>
+</html>
