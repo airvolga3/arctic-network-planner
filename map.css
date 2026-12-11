@@ -1647,9 +1647,8 @@ body > #winter-network{max-width:none}
 #winter-network .wpContract {color:light-dark(#794a84,#dfa4eb)}
 #winter-network .wpGround {color:var(--muted-foreground)}
 #winter-network .winter-legend :is(.wpDev,.wpPartner,.wpContract,.wpGround) {border-top-style:dashed}
-#winter-network .wpGround .winter-line {stroke-width:2;stroke-dasharray:1.5 3}
-#winter-network .wpDev .winter-line {stroke-width:2;stroke-dasharray:6 4}
-#winter-network .wpDev.is-active .winter-line {stroke-width:3}
+#winter-network .wpGround .winter-line {stroke-dasharray:1.5 3}
+#winter-network .wpDev .winter-line {stroke-dasharray:6 4}
 #winter-network .yaLocal {color:light-dark(#217369,#65d2be)}
 #winter-network .yaInter {color:var(--connect-line)}
 #winter-network .yaPlan {color:light-dark(#9a4f76,#f596c5)}
@@ -1682,11 +1681,11 @@ html[data-arctic-window] #winter-network:fullscreen .winter-chart {height:max(36
 #winter-network .vaskovo.connect,#winter-network .local.connect,#winter-network .kola.connect {color:var(--connect-line)}
 #winter-network .charter,#winter-network .observed,#winter-network .dashed {color:var(--muted-foreground)}
 #winter-network .winter-line,#winter-network .winter-hit {fill:none;vector-effect:non-scaling-stroke}
-#winter-network .winter-line {stroke:currentColor;stroke-width:1.55;stroke-opacity:.82;pointer-events:none}
-#winter-network .regional .winter-line {stroke-width:2}
+#winter-network .winter-line {stroke:currentColor;stroke-width:1.3;stroke-opacity:.82;pointer-events:none}
+#winter-network :is(.regional,.wpDev,.wpGround) .winter-line {stroke-width:1.65}
 #winter-network .is-dashed .winter-line {stroke-dasharray:4 4}
 #winter-network .is-muted .winter-line {stroke-opacity:.17}
-#winter-network .is-active .winter-line {stroke-width:3;stroke-opacity:1}
+#winter-network .is-active .winter-line {stroke-width:2.5;stroke-opacity:1}
 #winter-network .winter-hit {stroke:transparent;stroke-width:11;pointer-events:stroke}
 #winter-network .winter-dot {fill:var(--foreground);stroke:var(--background);stroke-width:1;pointer-events:none}
 #winter-network .winter-hub .winter-dot {fill:var(--primary);stroke:var(--background);stroke-width:2}
