@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Маршрутная карта грузопассажирской авиасети российской Арктики. Западное плечо, ЯНАО и редактор проектных маршрутов.">
 <title>Арктическая авиасеть · Западное плечо</title>
-<link rel="stylesheet" href="./map.css?v=20261211-3">
-<link rel="stylesheet" href="./editor.css?v=20261211-3">
+<link rel="stylesheet" href="./map.css?v=20261211-4">
+<link rel="stylesheet" href="./editor.css?v=20261211-4">
 <script src="./vendor/d3.min.js" defer></script>
-<script type="module" src="./map.js?v=20261211-3"></script>
+<script type="module" src="./map.js?v=20261211-4"></script>
 </head>
 <body>
 <div id="winter-network">
@@ -68,6 +68,7 @@
       <label data-project-control><span class="text-small">Что показать</span>
       <select class="form-select" data-wp-layer>
         <option value="all">Весь проект</option>
+        <option value="priority">Первая очередь</option>
         <option value="base">Действующие</option>
         <option value="development">Развитие</option>
         <option value="partners">Партнёрские</option>
@@ -114,6 +115,7 @@
     </div>
   </div>
   <div class="winter-legend text-small" aria-label="Легенда">
+    <span data-priority-key hidden><i class="is-priority"></i>Первая очередь</span>
     <span data-project-key="wpBase" hidden><i class="wpBase"></i>Действующие</span>
     <span data-project-key="wpDev" hidden><i class="wpDev"></i>Развитие</span>
     <span data-project-key="wpPartner" hidden><i class="wpPartner"></i>Партнёрские</span>

@@ -5,7 +5,7 @@ import {validateWorkspace} from '../editor-model.js';
 import {projectRange, isDomesticRoute, fleet} from '../flight-range.js';
 
 const readData = name => JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url)));
-const {points, sources} = readData('network');
+const {points, sources, launchPriorities} = readData('network');
 const {routes} = validateWorkspace(readData('project-routes'), points);
 const routeById = id => routes.find(route => route.id === id);
 
@@ -40,4 +40,19 @@ test('the domestic filter excludes foreign points anywhere in a route', () => {
   assert.equal(isDomesticRoute({names}, points), false);
   assert.equal(isDomesticRoute({names:['Талаги','Казань','Уфа']}, points), true);
   assert.equal(isDomesticRoute({names:['Талаги', 'Чужой аэропорт']}, {...points, 'Чужой аэропорт':{foreign:true}}), false);
+});
+
+test('every first-round candidate has a domestic route, evidence and a plane within range', () => {
+  const hubs = new Map();
+  for (const [id, priority] of Object.entries(launchPriorities)) {
+    const route = routeById(id);
+    assert.ok(route && isDomesticRoute(route, points), id);
+    assert.ok(projectRange(route, points).eligible.includes(priority.aircraft), id);
+    assert.ok(priority.action && priority.evidence && priority.check, id);
+    assert.ok(priority.refs.length && priority.refs.every(ref => Object.hasOwn(sources, ref)), id);
+    hubs.set(route.base, (hubs.get(route.base) || 0) + 1);
+  }
+  assert.deepEqual(Object.fromEntries(hubs), {
+    'Талаги': 2, 'Мурманск': 2, 'Петрозаводск': 2, 'Нарьян-Мар': 2,
+  });
 });

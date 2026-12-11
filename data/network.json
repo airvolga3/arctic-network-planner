@@ -642,7 +642,7 @@
     ],
     "wpTraffic": [
       "Талаги · пассажиропоток 2025 по направлениям",
-      "https://disclosure.1prime.ru/Portal/GetDocument.aspx?docId=4ac962b962ae41089795b5a98d7db133#page=15"
+      "https://disclosure.1prime.ru/Portal/GetDocument.aspx?docId=4ac962b962ae41089795b5a98d7db133&emId=2901015817#page=15"
     ],
     "wpCargo": [
       "Талаги · груз и почта по направлениям",
@@ -871,6 +871,42 @@
     "growthYamal": [
       "Авиакомпания «Ямал» · география полётов",
       "https://yamal.aero/"
+    ],
+    "priorityIarTraffic": [
+      "Ярославская областная Дума · пассажиропоток Туношны за 2022 год, стр. 35",
+      "https://duma.yar.ru/upload/iblock/dda/ihufj5pwgiueknt0w6q4epu21cmxbw9g/zp233667.pdf#page=35"
+    ],
+    "priorityIarAzimuth": [
+      "Азимут · первый рейс через Ярославль в Архангельск",
+      "https://azimuth.ru/ru/news/aviakompaniya-azimut-vypolnila-pervyy-reys-mineralnye-vody-yaroslavl-arhangelsk"
+    ],
+    "priorityArhSummer": [
+      "Smartavia · летнее расписание 2026 года",
+      "https://flysmartavia.com/news/20260327/"
+    ],
+    "priorityMmkGoj": [
+      "Аэропорт Нижний Новгород · возобновление линии в 2025 году",
+      "https://ar-goj.ru/about/news/iz-nizhnego-novgoroda-vozobnovlyayutsya-reysy-v-murmansk/"
+    ],
+    "priorityMmkGoj2025": [
+      "Аэропорт Нижний Новгород · итоги 2025 года",
+      "https://t.me/s/chkalov_airport/337"
+    ],
+    "priorityPesTraffic": [
+      "Минтранс Карелии · итоги девяти месяцев 2026 года, публикация «Карельского времени»",
+      "https://infokarel.ru/?action=view&id=107022&module=articles"
+    ],
+    "priorityPesSummer": [
+      "Северсталь Авиа · субсидируемые рейсы сезона 2026 года",
+      "https://severstal-avia.ru/informacziya/subsidized-transportation/"
+    ],
+    "priorityPesGoj": [
+      "Северо-Западное МТУ Росавиации · перспективы сети Петрозаводска",
+      "https://szmtu-m.favt.ru/novosti-novosti/?id=13130"
+    ],
+    "priorityNnmHma": [
+      "РусЛайн · запуск линии в Ханты-Мансийск в 2026 году",
+      "https://www.rusline.aero/about/news/rusline/otkrytie_reysov_po_novomu_napravleniyu_naryan-mar_-_khanty-mansiysk/"
     ]
   },
   "points": {
@@ -11916,5 +11952,89 @@
     "Шурышкары",
     "Ямбург",
     "Яр-Сале"
-  ]
+  ],
+  "launchPriorities": {
+    "wp-growth-arh-iar": {
+      "action": "Восстановить прямую линию",
+      "aircraft": "il114",
+      "evidence": "Правительство Ярославской области зафиксировало 11 052 пассажира на направлении в 2022 году. Тогда участок выполнялся в составе рейса через Ярославль в Минеральные Воды.",
+      "check": "Перед запуском обновить данные по поездкам с конечным пунктом Ярославль, проверить тариф и готовность обоих регионов к софинансированию.",
+      "refs": [
+        "priorityIarTraffic",
+        "priorityIarAzimuth",
+        "growthIar"
+      ]
+    },
+    "wp-growth-arh-aer": {
+      "action": "Продлить сезон с партнёром",
+      "aircraft": "ssj100",
+      "evidence": "Талаги учли 33 363 пассажира на направлении в 2025 году. Smartavia включала маршрут в летнее расписание 2026 года.",
+      "check": "Сверить программу партнёра на 2027 год. Считать дополнительные даты на краях сезона и блоки мест у туроператоров.",
+      "refs": [
+        "wpTraffic",
+        "priorityArhSummer"
+      ]
+    },
+    "wp-growth-mmk-goj": {
+      "action": "Восстановить сезонную линию",
+      "aircraft": "crj",
+      "evidence": "Нижегородский аэропорт подтвердил возврат направления в 2025 году и программу двух рейсов в неделю. История выполнения — основание для проверки повторного сезона.",
+      "check": "Запросить продажи и загрузку сезона 2025. Уточнить причину перерыва, условия софинансирования и пригодность меньшей ёмкости CRJ.",
+      "refs": [
+        "priorityMmkGoj",
+        "priorityMmkGoj2025"
+      ]
+    },
+    "wp-growth-mmk-iar": {
+      "action": "Проверить спрос на новый рейс",
+      "aircraft": "il114",
+      "evidence": "Ярославская область предложила линию на 2027 год. Региональная проработка даёт основание для проверки спроса.",
+      "check": "До решения о запуске сверить продажи с пересадкой, заявки туроператоров и готовность к софинансированию.",
+      "refs": [
+        "growthMmkIar",
+        "growthIar"
+      ]
+    },
+    "wp-growth-pes-aer": {
+      "action": "Вернуть летний сезон",
+      "aircraft": "ssj100",
+      "evidence": "Минтранс Карелии сообщил о 5,5 тыс. пассажиров на направлении за январь–сентябрь 2026 года. Северсталь Авиа выполняла сезонную программу.",
+      "check": "Сверить планы перевозчика на 2027 год и блоки кресел туроператоров. Сравнить спрос с уже выставленными на продажу Минеральными Водами.",
+      "refs": [
+        "priorityPesTraffic",
+        "priorityPesSummer",
+        "growthPesMrv"
+      ]
+    },
+    "wp-growth-pes-goj": {
+      "action": "Проверить спрос на новый рейс",
+      "aircraft": "il114",
+      "evidence": "Карелия прорабатывает прямой маршрут на 2027 год. Расстояние позволяет рассчитать сценарий на региональном самолёте.",
+      "check": "Перед запуском подтвердить спрос по паре, поддержку регионов и готовность партнёра выполнить пробную сезонную программу.",
+      "refs": [
+        "priorityPesGoj",
+        "growthPesPlans"
+      ]
+    },
+    "wp-growth-nnm-hma": {
+      "action": "Возобновить сезонное сообщение",
+      "aircraft": "crj",
+      "evidence": "Авиакомпания «РусЛайн» запустила линию весной 2026 года с частотой один оборот в неделю. Для сравнения экономики можно посчитать и Ил‑114.",
+      "check": "Запросить результаты продаж и груз по обеим сторонам. Проверить готовность НАО и Югры софинансировать следующий сезон.",
+      "refs": [
+        "priorityNnmHma",
+        "growthNnmHma"
+      ]
+    },
+    "wp-growth-nnm-mcx-aer": {
+      "action": "Вернуть сезон с партнёром",
+      "aircraft": "ssj100",
+      "evidence": "Маршрут через Махачкалу выполнялся в 2025 и 2026 годах. В 2026 Red Wings продавала программу на SSJ100.",
+      "check": "Сверить продажи отдельно до Махачкалы и Сочи. Проверить фактическую трассу, топливо и доступную массу багажа и груза на первом плече.",
+      "refs": [
+        "growthNnmSouth",
+        "growthNnmRed"
+      ]
+    }
+  }
 }

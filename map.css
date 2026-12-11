@@ -1684,6 +1684,8 @@ html[data-arctic-window] #winter-network:fullscreen .winter-chart {height:max(36
 #winter-network .winter-line {stroke:currentColor;stroke-width:1.3;stroke-opacity:.82;pointer-events:none}
 #winter-network :is(.regional,.wpDev,.wpGround) .winter-line {stroke-width:1.65}
 #winter-network .is-dashed .winter-line {stroke-dasharray:4 4}
+#winter-network .is-priority {color:light-dark(#4e35a6,#c6b7ff)}
+#winter-network .is-priority .winter-line {stroke-opacity:1}
 #winter-network .is-muted .winter-line {stroke-opacity:.17}
 #winter-network .is-active .winter-line {stroke-width:2.5;stroke-opacity:1}
 #winter-network .winter-hit {stroke:transparent;stroke-width:11;pointer-events:stroke}

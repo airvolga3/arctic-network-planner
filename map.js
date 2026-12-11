@@ -1,18 +1,17 @@
 (async () => {
     'use strict';
     const root = document.getElementById('winter-network');
-    const revision = new URL(import.meta.url).search || '?v=20261211-3';
-    if (!root.querySelector('[data-wp-destination]')) {
+    const revision = '20261211-4';
+    if (!root.querySelector('[data-priority-key]')) {
       const currentPage = new URL(window.location.href);
-      const currentRevision = new URLSearchParams(revision).get('v');
-      if (currentPage.searchParams.get('v') === currentRevision) {
+      if (currentPage.searchParams.get('v') === revision) {
         throw new Error('В браузере осталась предыдущая версия страницы.');
       }
-      currentPage.searchParams.set('v', currentRevision);
+      currentPage.searchParams.set('v', revision);
       window.location.replace(currentPage.href);
       return;
     }
-    const asset = path => path + revision;
+    const asset = path => path + '?v=' + revision;
     async function readAsset(path) {
       const response=await fetch(asset(path),{cache:'no-cache'});
       if (!response.ok) throw new Error('Не удалось загрузить '+path);
@@ -25,7 +24,11 @@
       readAsset('./data/project-routes.json'),
       readAsset('./data/geography.json')
     ]);
-    const {routes: factualRoutes, points: referencePoints, sources, regionInfo, yCities, yStops} = data;
+    const {routes: factualRoutes, points: referencePoints, sources, regionInfo, yCities, yStops,
+      launchPriorities = {}} = data;
+    const priorityOrder = new Map(Object.keys(launchPriorities).map((id,index)=>[id,index]));
+    const isPriority = route=>priorityOrder.has(route.id);
+    const openPriority = new URLSearchParams(window.location.search).get('view')==='priority';
     let routes;
     let points;
     const geographyFeatures = geography.arctic.features;
@@ -42,7 +45,7 @@
     const overviewExtents = ['network','arctic','yanao','westProject'];
     const wpLabels = {wpBase:'Действующие маршруты',wpDev:'Развитие сети',wpPartner:'Партнёрские линии',wpContract:'Контрактные направления',wpGround:'Наземная стыковка'};
     const wpKinds = Object.keys(wpLabels);
-    const wpLayers = {all:wpKinds,base:['wpBase'],development:['wpDev'],partners:['wpPartner'],contracts:['wpContract'],ground:['wpGround']};
+    const wpLayers = {all:wpKinds,priority:wpKinds,base:['wpBase'],development:['wpDev'],partners:['wpPartner'],contracts:['wpContract'],ground:['wpGround']};
     const wpHubs = {'Архангельск':['Талаги','Васьково'],'Мурманск':['Мурманск'],'Петрозаводск':['Петрозаводск'],'Нарьян-Мар':['Нарьян-Мар']};
     const normalizeWpHub = value => Object.hasOwn(wpHubs,value) ? value : 'all';
     const normalizeWpLayer = value => Object.hasOwn(wpLayers,value) ? value : 'all';
@@ -91,8 +94,8 @@
     let saved;
     try { saved=JSON.parse(localStorage.getItem(mapStateKey)); } catch {}
     const editor=createRouteEditor(root,referencePoints,project);
-    let showPublished = false;
-    applyProject(editor.workspace);
+    let showPublished = openPriority && editor.hasDraft;
+    applyProject(showPublished ? editor.published : editor.workspace);
     function applyProject(workspace) {
       points=Object.assign(Object.create(null),referencePoints,workspace.customPoints);
       routes=[...factualRoutes,...workspace.routes].filter(route=>isDomesticRoute(route,points));
@@ -100,17 +103,17 @@
     let base = baseFilters.includes(saved?.base) ? saved.base : 'all';
     let phase = ['26','27'].includes(saved?.phase) ? saved.phase : 'all';
     let layer = layerValues.includes(saved?.layer) ? saved.layer : 'all';
-    let selection = routes.some(route => route.id === saved?.route) ? saved.route : '';
-    let pointSelection = points[saved?.point] ? saved.point : '';
-    let extent = overviewExtents.includes(saved?.extent) || regionById[saved?.extent] ? saved.extent : 'westProject';
+    let selection = !openPriority && routes.some(route => route.id === saved?.route) ? saved.route : '';
+    let pointSelection = !openPriority && points[saved?.point] ? saved.point : '';
+    let extent = !openPriority && (overviewExtents.includes(saved?.extent) || regionById[saved?.extent]) ? saved.extent : 'westProject';
     let yCity = normalizedYCity(saved?.yCity);
-    let wpHub = normalizeWpHub(saved?.wpHub);
-    let wpLayer = normalizeWpLayer(saved?.wpLayer);
-    let wpDestination = normalizeWpDestination(saved?.wpDestination);
-    let wpAircraft = normalizeWpAircraft(saved?.wpAircraft);
-    let regionSelection = regionById[saved?.region] ? saved.region : '';
+    let wpHub = openPriority ? 'all' : normalizeWpHub(saved?.wpHub);
+    let wpLayer = openPriority ? 'priority' : normalizeWpLayer(saved?.wpLayer);
+    let wpDestination = openPriority ? 'outside' : normalizeWpDestination(saved?.wpDestination);
+    let wpAircraft = openPriority ? 'all' : normalizeWpAircraft(saved?.wpAircraft);
+    let regionSelection = !openPriority && regionById[saved?.region] ? saved.region : '';
     let zone = normalizeZone(saved?.zone);
-    let routesHidden = saved?.routesHidden === true;
+    let routesHidden = !openPriority && saved?.routesHidden === true;
     let visible = [];
     let width = 0;
     let height = 0;
@@ -206,6 +209,7 @@
       const showYanaoInOverview=extent==='arctic' && ['central','all'].includes(selectedZone) && base==='all';
       visible = routes.filter(route => {
         if (isProject) return wpLayers[wpLayer].includes(route.kind) &&
+          (wpLayer!=='priority' || isPriority(route)) &&
           (wpHub==='all' || wpHubs[wpHub].some(name=>route.names.includes(name))) &&
           matchesProjectDestination(route) &&
           (wpAircraft==='all' || projectRange(route,points)?.eligible.includes(wpAircraft));
@@ -222,6 +226,7 @@
           (base==='all' || selectedBases.some(hub=>route.base===hub ||
             ['regional','karAir','karSeason'].includes(route.kind) && route.names.includes(hub)));
       });
+      if (isProject && wpLayer==='priority') visible.sort((a,b)=>priorityOrder.get(a.id)-priorityOrder.get(b.id));
       if (!visible.some(route => route.id === selection)) selection = '';
       if (!visibleNames().includes(pointSelection)) pointSelection = '';
       root.querySelectorAll('[data-base]').forEach(button => button.setAttribute('aria-pressed', button.dataset.base === base));
@@ -233,7 +238,7 @@
         ? 'Проект маршрутной сети · Западное плечо'
         : 'Арктическая зона России · авиасеть 2026/27';
       root.querySelector('[data-view-dates]').textContent=isProject
-        ? 'Российская маршрутная сеть · 2027' + (editor.hasDraft ? showPublished ? ' · общая версия' : ' · локальный черновик' : '')
+        ? (wpLayer==='priority' ? 'Первая очередь по России · 2027' : 'Российская маршрутная сеть · 2027') + (editor.hasDraft ? showPublished ? ' · общая версия' : ' · локальный черновик' : '')
         : '25 октября 2026 — 27 марта 2027 · сверено 11 декабря 2026';
       root.querySelector('.winter-pickers').classList.toggle('project-pickers',isProject);
       root.querySelectorAll('[data-project-control]').forEach(label=>{ label.hidden=!isProject; });
@@ -250,7 +255,9 @@
       }
       updateRouteVisibility();
       const shownKinds=new Set(visible.map(route=>route.kind));
-      lineLegend.querySelectorAll('[data-project-key]').forEach(key=>{ key.hidden=!shownKinds.has(key.dataset.projectKey); });
+      lineLegend.querySelector('[data-priority-key]').hidden=!isProject || !visible.some(isPriority);
+      const ordinaryKinds=new Set(visible.filter(route=>!isPriority(route)).map(route=>route.kind));
+      lineLegend.querySelectorAll('[data-project-key]').forEach(key=>{ key.hidden=!ordinaryKinds.has(key.dataset.projectKey); });
       lineLegend.querySelectorAll('[data-air-key]').forEach(key=>{ key.hidden=isProject || isYanao || base==='Карелия' || !visible.some(route=>!yKinds.includes(route.kind)); });
       lineLegend.querySelectorAll('[data-yanao-key]').forEach(key=>{ key.hidden=!shownKinds.has(key.dataset.yanaoKey); });
       lineLegend.querySelector('[data-dated-key]').hidden=isProject || (isYanao ? !visible.some(route=>route.dashed && ['yaLocal','yaInter'].includes(route.kind)) : base==='Карелия' && !shownKinds.has('karDates'));
@@ -349,7 +356,8 @@
     function refresh() {
       if (projection) {
         const path = d3.geoPath(projection).digits(2);
-        const edges = edgeData().sort((a,b) => Number(a.routes.some(r => r.id === selection)) - Number(b.routes.some(r => r.id === selection)));
+        const edgeOrder = edge=>edge.routes.some(r=>r.id===selection) ? 2 : Number(edge.routes.some(isPriority));
+        const edges = edgeData().sort((a,b)=>edgeOrder(a)-edgeOrder(b));
         const groups = lineLayer.selectAll('g').data(edges).join(enter => {
           const g = enter.append('g');
           g.append('path').attr('class','winter-line');
@@ -361,7 +369,8 @@
           const isDashed = edge.routes.every(r => r.dashed) ||
             edge.segment.includes('Харьягинский') && edge.routes.every(r => r.kind === 'local');
           const scopeClass=wpKinds.includes(edge.kind)||yKinds.includes(edge.kind)||['karAccess','karSeason'].includes(edge.kind) ? '' : ' '+edge.scope;
-          return edge.kind + scopeClass + state + (isDashed ? ' is-dashed' : '');
+          const priorityClass=edge.routes.some(isPriority) ? ' is-priority' : '';
+          return edge.kind + scopeClass + state + priorityClass + (isDashed ? ' is-dashed' : '');
         });
         groups.selectAll('path').attr('d', function () {
           const edge = this.parentNode.__data__;
@@ -369,7 +378,7 @@
         });
         groups.select('.winter-hit').on('click', (event, edge) => {
           event.stopPropagation();
-          selectRoute(edge.routes.find(route => route.id === selection)?.id || edge.routes[0].id);
+          selectRoute((edge.routes.find(route=>route.id===selection) || edge.routes.find(isPriority) || edge.routes[0]).id);
         });
         waterLayer.selectAll('.winter-region').classed('is-region-selected',feature=>feature.properties.id===regionSelection);
         regionLegend.querySelectorAll('[data-region]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.region===regionSelection));
@@ -462,6 +471,7 @@
       detail.replaceChildren();
       const route = visible.find(r => r.id === selection);
       if (route) {
+        const priority = launchPriorities[route.id];
         node('h3', routeTitle(route), detail);
         const isAir=!['karAccess','karSeason','wpGround'].includes(route.kind) && !wpKinds.includes(route.kind);
         const relation=isAir && route.segments.some(segment=>segmentScope(segment)==='connect')?'Связь АЗРФ с сетью России':'';
@@ -480,6 +490,13 @@
             node('p',types ? 'В пределах заданной дальности '+types+'.' : 'За пределами дальности всех типов в сценарии.',
               detail,'text-small');
             node('p','Расстояние по прямой. Для рейса проверяются трасса, аэродромы и полезная нагрузка.',detail,'text-small text-muted');
+            if (priority) {
+              const aircraft=fleet[priority.aircraft];
+              node('h4','Первая очередь · '+priority.action,detail);
+              node('p',priority.evidence,detail);
+              node('p','Для расчёта '+aircraft.name+' · запас по прямой '+roundedKm(aircraft.limit-profile.longestKm),detail,'tabular-nums');
+              node('p',priority.check,detail,'text-small');
+            }
           }
         }
         if (route.flight.endsWith('1084*')) node('p',route.names.slice(1).join(', '),detail);
@@ -497,7 +514,7 @@
             rows.forEach(row=>node('li',row.filter(Boolean).join(' · '),list));
           }
         }
-        links(route.refs,detail);
+        links(priority ? [...new Set([...priority.refs,...route.refs])] : route.refs,detail);
         return;
       }
       if (pointSelection) {
@@ -525,9 +542,19 @@
         return;
       }
       if (extent==='westProject') {
-        node('h3',wpHub==='all'?'Проект грузопассажирской сети':wpHub,detail);
+        node('h3',wpLayer==='priority' ? 'Первая очередь' : wpHub==='all' ? 'Проект грузопассажирской сети' : wpHub,detail);
         if (!visible.length) {
           node('p','Для выбранных фильтров в проекте маршрутов нет.',detail);
+          return;
+        }
+        if (wpLayer==='priority') {
+          node('p','Сезонные возвраты опираются на историю перевозок. Для новых линий в карточках указано, как проверить спрос перед запуском.',detail,'text-small');
+          const actions=node('div','',detail,'winter-links');
+          for (const candidate of visible) {
+            const button=node('button',routeTitle(candidate,true),actions,'btn');
+            button.type='button';
+            button.addEventListener('click',()=>selectRoute(candidate.id));
+          }
           return;
         }
         const counts = wpKinds.map(kind=>{
