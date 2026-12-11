@@ -14,8 +14,8 @@ export function greatCircleKm([firstLon, firstLat], [secondLon, secondLat]) {
   return 12742.0176 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))));
 }
 
-export function projectGeography(route, points) {
-  return route.names.some(name => points[name]?.foreign) ? 'international' : 'domestic';
+export function isDomesticRoute(route, points) {
+  return route.names.every(name => !points[name]?.foreign);
 }
 
 export function projectRange(route, points) {

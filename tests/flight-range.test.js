@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {validateWorkspace} from '../editor-model.js';
-import {projectRange, projectGeography, fleet} from '../flight-range.js';
+import {projectRange, isDomesticRoute, fleet} from '../flight-range.js';
 
 const readData = name => JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url)));
 const {points, sources} = readData('network');
@@ -21,19 +21,23 @@ test('the cutoff applies before rounding and checks the longest leg', () => {
   assert.equal(projectRange({...route, kind: 'wpGround'}, pointsOnEquator), null);
 });
 
-test('each Western hub has supported domestic and international expansion records', () => {
+test('the published West project keeps Russian routes from each hub', () => {
   const expanded = routes.filter(route => route.id.startsWith('wp-growth-'));
   for (const hub of ['Талаги', 'Мурманск', 'Петрозаводск', 'Нарьян-Мар']) {
-    assert.ok(expanded.some(route => route.base === hub && projectGeography(route, points) === 'domestic'));
-    assert.ok(expanded.some(route => route.base === hub && projectGeography(route, points) === 'international'));
+    assert.ok(expanded.some(route => route.base === hub));
   }
+  assert.ok(routes.every(route => isDomesticRoute(route, points)));
   for (const route of expanded) {
     assert.ok(route.refs.length && route.refs.every(ref => Object.hasOwn(sources, ref)));
   }
-  const nnmInternational = expanded.filter(route => route.base === 'Нарьян-Мар' && projectGeography(route, points) === 'international');
-  assert.ok(nnmInternational.every(route => route.names[1] === 'Санкт-Петербург'));
-  assert.deepEqual(projectRange(routeById('wp-growth-arh-ayt'), points).eligible, []);
-  const viaLed = projectRange(routeById('wp-growth-mmk-led-ist'), points);
-  assert.deepEqual(viaLed.eligible, ['ssj100']);
-  assert.ok(viaLed.legs.reduce((total, leg) => total + leg.km, 0) > fleet.ssj100.limit);
+  const viaMakhachkala = projectRange(routeById('wp-growth-nnm-mcx-aer'), points);
+  assert.deepEqual(viaMakhachkala.eligible, ['ssj100']);
+  assert.ok(viaMakhachkala.legs.reduce((total, leg) => total + leg.km, 0) > fleet.ssj100.limit);
+});
+
+test('the domestic filter excludes foreign points anywhere in a route', () => {
+  const names = ['Талаги', 'Казань', 'Минск', 'Казань', 'Талаги'];
+  assert.equal(isDomesticRoute({names}, points), false);
+  assert.equal(isDomesticRoute({names:['Талаги','Казань','Уфа']}, points), true);
+  assert.equal(isDomesticRoute({names:['Талаги', 'Чужой аэропорт']}, {...points, 'Чужой аэропорт':{foreign:true}}), false);
 });

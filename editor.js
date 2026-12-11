@@ -1,4 +1,5 @@
 import {makePoint, makeRoute, validateWorkspace} from './editor-model.js';
+import {isDomesticRoute} from './flight-range.js';
 
 const storageKey = 'arctic-network-planner-draft-v1';
 const exportName = 'project-routes.json';
@@ -67,8 +68,17 @@ export function createRouteEditor(root, referencePoints, publishedVersion) {
     if (Array.from(select.options).some(option => option.value === current)) select.value = current;
   }
 
+  function domesticWorkspace() {
+    const points = {...referencePoints, ...draft.customPoints};
+    const routes = draft.routes.filter(route => isDomesticRoute(route, points));
+    const customPoints = Object.fromEntries(Object.entries(draft.customPoints).filter(([, point]) => !point.foreign));
+    return {...draft, routes, customPoints};
+  }
+
   function render(selectedRoute) {
-    const allPoints = new Set([...Object.keys(referencePoints), ...Object.keys(draft.customPoints)]);
+    const {routes: domesticRoutes, customPoints} = domesticWorkspace();
+    const points = {...referencePoints, ...customPoints};
+    const allPoints = new Set(Object.keys(points).filter(name => !points[name].foreign));
     const hubs = hubPoints.filter(name => allPoints.delete(name));
     const groups = [['Западное плечо', hubs], ['Другие пункты', [...allPoints].sort(sortNames)]];
     addOptions(from, '', groups);
@@ -76,11 +86,11 @@ export function createRouteEditor(root, referencePoints, publishedVersion) {
 
     const previousSelection = selectedRoute || deleteList.value;
     deleteList.replaceChildren();
-    for (const route of draft.routes) deleteList.add(new Option(route.names.join(' → '), route.id));
-    if (draft.routes.some(route => route.id === previousSelection)) deleteList.value = previousSelection;
-    if (!draft.routes.length) deleteList.add(new Option('В проекте пока нет маршрутов', ''));
-    deleteList.disabled = !draft.routes.length;
-    deleteButton.disabled = !draft.routes.length;
+    for (const route of domesticRoutes) deleteList.add(new Option(route.names.join(' → '), route.id));
+    if (domesticRoutes.some(route => route.id === previousSelection)) deleteList.value = previousSelection;
+    if (!domesticRoutes.length) deleteList.add(new Option('В проекте пока нет маршрутов по России', ''));
+    deleteList.disabled = !domesticRoutes.length;
+    deleteButton.disabled = !domesticRoutes.length;
     undoButton.hidden = !previousDeletion;
     reset.disabled = sameAsPublished();
   }
@@ -169,7 +179,7 @@ export function createRouteEditor(root, referencePoints, publishedVersion) {
   });
 
   dialog.querySelector('[data-editor-export]').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2) + '\n'], {type: 'application/json'}));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(domesticWorkspace(), null, 2) + '\n'], {type: 'application/json'}));
     const link = document.createElement('a');
     link.href = url;
     link.download = exportName;
